@@ -1,0 +1,33 @@
+name: Import original Atlas card artwork
+on:
+  push:
+    paths:
+      - ".github/workflows/import-cards.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and validate original cards
+        run: |
+          curl --fail --location --retry 3 --silent --show-error \
+            'https://raw.githubusercontent.com/stoneskyeridge-creator/Atlas-cards-/main/atlas_cards.zip' \
+            -o atlas_cards.zip
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile('atlas_cards.zip') as z:
+              bad = z.testzip()
+              if bad: raise ValueError(f'Corrupt file: {bad}')
+              images = [n for n in z.namelist() if n.lower().endswith(('.png','.jpg','.jpeg','.webp'))]
+              print(f'Validated Atlas collection: {len(images)} image files')
+              if not images: raise ValueError('Archive has no images')
+          PY
+      - name: Commit card images
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add atlas_cards.zip
+          git diff --cached --quiet || (git commit -m "Import Atlas card artwork" && git push)
