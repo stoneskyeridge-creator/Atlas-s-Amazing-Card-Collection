@@ -1,0 +1,27 @@
+name: Import verified Atlas deck
+on:
+  push:
+    paths:
+      - '.github/workflows/import-verified-deck.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify deck
+        run: |
+          python -m pip install gdown
+          gdown '1P9RmyqhjJMrA6MupRAH4-dxFV0Rtm5LS' -O /tmp/atlas.zip
+          echo '0cc0bdf55aec5276c76f056fe5169076dc1ae7fba5bef47222336e7422535ad4  /tmp/atlas.zip' | sha256sum -c -
+          unzip -t /tmp/atlas.zip
+          cp /tmp/atlas.zip atlas_cards.zip
+      - name: Commit deck
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add atlas_cards.zip
+          git diff --cached --quiet || git commit -m "Import verified Atlas card deck"
+          git push
